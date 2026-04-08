@@ -1,24 +1,63 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Layout, DashboardCard, BarChartComponent, RecommendationBox } from '../../components';
 import { TrendingUp, Award, Clock } from 'lucide-react';
-import { studentsData } from '../../data/dummyData';
+import { useAuth } from '../../hooks/useAuth';
+import axios from 'axios';
 
 export const StudentDashboard = () => {
-  // Using first student as current student (in real app, this would be the logged-in user)
-  const currentStudent = studentsData[0];
+  const { user } = useAuth();
+  const [student, setStudent] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  const subjectData = currentStudent.subjects.map((s) => ({
+  useEffect(() => {
+    if (user) {
+      fetchStudentData();
+    }
+  }, [user]);
+
+  const fetchStudentData = async () => {
+    try {
+      const response = await axios.get(`http://localhost:8081/api/students/email/${user.email}`);
+      setStudent(response.data);
+    } catch (error) {
+      console.error('Failed to fetch student data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <Layout>
+        <div className="flex justify-center items-center h-64">
+          <p className="text-gray-600">Loading your dashboard...</p>
+        </div>
+      </Layout>
+    );
+  }
+
+  if (!student) {
+    return (
+      <Layout>
+        <div className="flex justify-center items-center h-64">
+          <p className="text-gray-600">Student data not found. Please contact your teacher.</p>
+        </div>
+      </Layout>
+    );
+  }
+
+  const subjectData = student.subjects?.map((s) => ({
     subject: s.subject.substring(0, 3),
     marks: s.marks,
-  }));
+  })) || [];
 
-  const weakSubjects = currentStudent.subjects
-    .filter((s) => s.marks < 65)
-    .map((s) => s.subject);
+  const weakSubjects = student.subjects
+    ?.filter((s) => s.marks < 65)
+    .map((s) => s.subject) || [];
 
-  const strongSubjects = currentStudent.subjects
-    .filter((s) => s.marks >= 80)
-    .map((s) => s.subject);
+  const strongSubjects = student.subjects
+    ?.filter((s) => s.marks >= 80)
+    .map((s) => s.subject) || [];
 
   return (
     <Layout>
@@ -33,24 +72,24 @@ export const StudentDashboard = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <DashboardCard
             title="Overall Performance"
-            value={`${currentStudent.overallPercentage}%`}
+            value={`${student.overallPercentage}%`}
             icon={TrendingUp}
             color="blue"
-            subtitle={`Status: ${currentStudent.status.toUpperCase()}`}
+            subtitle={`Status: ${student.status}`}
           />
           <DashboardCard
             title="Attendance"
-            value={`${currentStudent.attendance}%`}
+            value={`${student.attendance}%`}
             icon={Clock}
-            color={currentStudent.attendance >= 75 ? 'green' : 'yellow'}
-            subtitle={currentStudent.attendance >= 75 ? 'Good Attendance' : 'Needs Improvement'}
+            color={student.attendance >= 75 ? 'green' : 'yellow'}
+            subtitle={student.attendance >= 75 ? 'Good Attendance' : 'Needs Improvement'}
           />
           <DashboardCard
             title="Class"
-            value={currentStudent.class}
+            value={student.schoolClass}
             icon={Award}
             color="purple"
-            subtitle={`Class: ${currentStudent.class}`}
+            subtitle={`Class: ${student.schoolClass}`}
           />
         </div>
 
@@ -68,7 +107,7 @@ export const StudentDashboard = () => {
           <div className="bg-white rounded-xl shadow-md p-6">
             <h3 className="text-lg font-semibold text-gray-900 mb-4">All Subjects</h3>
             <div className="space-y-3">
-              {currentStudent.subjects.map((subject, idx) => (
+              {student.subjects.map((subject, idx) => (
                 <div key={idx} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                   <div>
                     <p className="font-medium text-gray-900">{subject.subject}</p>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Layout,
   BarChartComponent,
@@ -7,28 +7,56 @@ import {
   DashboardCard,
 } from '../../components';
 import { Download, TrendingUp } from 'lucide-react';
-import { studentsData, performanceHistory } from '../../data/dummyData';
+import axios from 'axios';
+import { performanceHistory } from '../../data/dummyData';
 
 export const TeacherReports = () => {
+  const [students, setStudents] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [selectedStudentId, setSelectedStudentId] = useState(null);
 
+  useEffect(() => {
+    fetchStudents();
+  }, []);
+
+  const fetchStudents = async () => {
+    try {
+      const response = await axios.get('http://localhost:8081/api/students');
+      setStudents(response.data);
+    } catch (error) {
+      console.error('Failed to fetch students:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const selectedStudent = selectedStudentId
-    ? studentsData.find((s) => s.id === parseInt(selectedStudentId))
+    ? students.find((s) => s.id === parseInt(selectedStudentId))
     : null;
 
   const chartData = selectedStudent
-    ? selectedStudent.subjects.map((subject) => ({
+    ? selectedStudent.subjects?.map((subject) => ({
         subject: subject.subject.substring(0, 3),
         marks: subject.marks,
-      }))
+      })) || []
     : [];
 
   const getWeakSubjects = (student) => {
-    if (!student) return [];
+    if (!student || !student.subjects) return [];
     return student.subjects
       .filter((s) => s.marks < 65)
       .map((s) => s.subject);
   };
+
+  if (loading) {
+    return (
+      <Layout>
+        <div className="flex justify-center items-center h-64">
+          <p className="text-gray-600">Loading reports...</p>
+        </div>
+      </Layout>
+    );
+  }
 
   return (
     <Layout>
@@ -48,9 +76,9 @@ export const TeacherReports = () => {
             className="input-field max-w-md"
           >
             <option value="">-- Select a Student --</option>
-            {studentsData.map((student) => (
+            {students.map((student) => (
               <option key={student.id} value={student.id}>
-                {student.name} ({student.class})
+                {student.name} ({student.schoolClass})
               </option>
             ))}
           </select>

@@ -30,15 +30,15 @@ export const Sidebar = () => {
   ];
 
   return (
-    <aside className="w-64 bg-gradient-to-b from-blue-800 to-blue-900 text-white min-h-screen p-6 shadow-lg">
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold">
-          {isTeacher ? '👨‍🏫 Teacher' : '👨‍🎓 Student'}
+    <aside className="w-72 bg-slate-900/40 backdrop-blur-2xl border-r border-white/10 text-white min-h-screen shadow-[0_0_40px_rgba(0,0,0,0.1)] relative z-20 flex flex-col">
+      <div className="p-8 pb-4">
+        <h1 className="text-3xl font-extrabold tracking-tight bg-gradient-to-r from-blue-400 to-indigo-300 bg-clip-text text-transparent drop-shadow-sm">
+          {isTeacher ? 'Teacher' : 'Student'}
         </h1>
-        <p className="text-sm text-blue-200 mt-1">{user.name}</p>
+        <p className="text-sm text-blue-200 mt-2 font-medium opacity-80">{user.name}</p>
       </div>
 
-      <nav className="space-y-2 mb-8">
+      <nav className="flex-1 space-y-3 px-4 mt-6">
         {menuItems.map((item) => {
           const Icon = item.icon;
           const isActive = location.pathname === item.path;
@@ -46,28 +46,29 @@ export const Sidebar = () => {
             <Link
               key={item.path}
               to={item.path}
-              className={`flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${
+              className={`flex items-center space-x-4 px-5 py-3.5 rounded-xl transition-all duration-300 font-semibold tracking-wide ${
                 isActive
-                  ? 'bg-blue-600 shadow-md'
-                  : 'hover:bg-blue-700'
+                  ? 'bg-blue-600/80 shadow-[0_0_20px_rgba(37,99,235,0.4)] border border-blue-400/30 text-white scale-[1.02]'
+                  : 'hover:bg-white/10 text-gray-300 hover:text-white'
               }`}
             >
-              <Icon size={20} />
+              <Icon size={22} className={isActive ? 'text-white' : 'text-blue-300 opacity-70'} />
               <span>{item.label}</span>
             </Link>
           );
         })}
       </nav>
 
-      <div className="border-t border-blue-700 pt-4">
+      <div className="p-4 border-t border-white/10 mt-auto">
         <button
           onClick={logout}
-          className="flex items-center space-x-3 px-4 py-3 rounded-lg w-full text-left hover:bg-red-600 transition-colors"
+          className="flex items-center space-x-4 px-5 py-3.5 rounded-xl w-full text-left font-semibold text-gray-300 hover:text-white hover:bg-red-500/80 hover:shadow-[0_0_20px_rgba(239,68,68,0.4)] hover:border hover:border-red-400/30 transition-all duration-300"
         >
-          <LogOut size={20} />
+          <LogOut size={22} className="opacity-70 group-hover:opacity-100" />
           <span>Logout</span>
         </button>
       </div>
     </aside>
   );
 };
+

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Layout } from '../../components';
 import { ArrowLeft } from 'lucide-react';
+import axios from 'axios';
 
 export const AddStudent = () => {
   const navigate = useNavigate();
@@ -37,14 +38,39 @@ export const AddStudent = () => {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.name || !formData.email || !formData.class) {
       alert('Please fill all required fields');
       return;
     }
-    alert('Student added successfully!');
-    navigate('/teacher/students');
+
+    // Calculate overall percentage
+    const validSubjects = formData.subjects.filter(s => s.marks !== '');
+    const totalMarks = validSubjects.reduce((sum, s) => sum + parseInt(s.marks || 0), 0);
+    const overallPercentage = validSubjects.length > 0 ? Math.round(totalMarks / validSubjects.length) : 0;
+
+    const studentData = {
+      name: formData.name,
+      email: formData.email,
+      schoolClass: formData.class,
+      attendance: parseInt(formData.attendance) || 0,
+      overallPercentage,
+      status: overallPercentage >= 50 ? 'Pass' : 'Fail',
+      subjects: formData.subjects.map(s => ({
+        subject: s.subject,
+        marks: parseInt(s.marks) || 0,
+        percentage: parseInt(s.marks) || 0
+      }))
+    };
+
+    try {
+      await axios.post('http://localhost:8081/api/students', studentData);
+      alert('Student added successfully!');
+      navigate('/teacher/students');
+    } catch (error) {
+      alert('Failed to add student: ' + (error.response?.data?.message || error.message));
+    }
   };
 
   return (

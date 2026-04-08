@@ -1,13 +1,68 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Layout, LineChartComponent } from '../../components';
 import { Download, FileText } from 'lucide-react';
-import { examHistory, performanceHistory, studentsData } from '../../data/dummyData';
+import { useAuth } from '../../hooks/useAuth';
+import axios from 'axios';
 
 export const StudentReport = () => {
-  const currentStudent = studentsData[0];
-  const overallAverage = Math.round(
-    examHistory.reduce((sum, exam) => sum + exam.percentage, 0) / examHistory.length
-  );
+  const { user } = useAuth();
+  const [student, setStudent] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (user) {
+      fetchStudentData();
+    }
+  }, [user]);
+
+  const fetchStudentData = async () => {
+    try {
+      const response = await axios.get(`http://localhost:8081/api/students/email/${user.email}`);
+      setStudent(response.data);
+    } catch (error) {
+      console.error('Failed to fetch student data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <Layout>
+        <div className="flex justify-center items-center h-64">
+          <p className="text-gray-600">Loading your report...</p>
+        </div>
+      </Layout>
+    );
+  }
+
+  if (!student) {
+    return (
+      <Layout>
+        <div className="flex justify-center items-center h-64">
+          <p className="text-gray-600">Report data not available.</p>
+        </div>
+      </Layout>
+    );
+  }
+
+  // Mock exam history for now - in real app, this would come from backend
+  const examHistory = student.subjects?.map((subject, index) => ({
+    exam: `Exam ${index + 1}`,
+    percentage: subject.marks
+  })) || [];
+
+  const overallAverage = examHistory.length > 0
+    ? Math.round(examHistory.reduce((sum, exam) => sum + exam.percentage, 0) / examHistory.length)
+    : 0;
+
+  // Mock performance history
+  const performanceHistory = [
+    { month: 'Jan', percentage: 75 },
+    { month: 'Feb', percentage: 78 },
+    { month: 'Mar', percentage: 82 },
+    { month: 'Apr', percentage: student.overallPercentage },
+  ];
 
   return (
     <Layout>
@@ -36,11 +91,11 @@ export const StudentReport = () => {
           </div>
           <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-6 text-white shadow-md">
             <p className="text-sm text-purple-100 mb-2">Current Class</p>
-            <p className="text-3xl font-bold">{currentStudent.class}</p>
+            <p className="text-3xl font-bold">{student.schoolClass}</p>
           </div>
           <div className="bg-gradient-to-br from-yellow-500 to-yellow-600 rounded-xl p-6 text-white shadow-md">
             <p className="text-sm text-yellow-100 mb-2">Attendance</p>
-            <p className="text-3xl font-bold">{currentStudent.attendance}%</p>
+            <p className="text-3xl font-bold">{student.attendance}%</p>
           </div>
         </div>
 
@@ -107,7 +162,7 @@ export const StudentReport = () => {
           <h2 className="text-2xl font-bold text-gray-900 mb-6">Subject-wise Breakdown</h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {currentStudent.subjects.map((subject) => (
+            {student.subjects.map((subject) => (
               <div key={subject.subject} className="p-4 border border-gray-200 rounded-lg">
                 <div className="flex justify-between items-start mb-3">
                   <h3 className="font-semibold text-gray-900">{subject.subject}</h3>

@@ -1,18 +1,62 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Layout, DashboardCard, BarChartComponent, RecommendationBox } from '../../components';
 import { Users, TrendingUp, BookOpen, Activity } from 'lucide-react';
-import { studentsData, subjectPerformance, recentActivities } from '../../data/dummyData';
+import axios from 'axios';
+import { recentActivities } from '../../data/dummyData';
 
 export const TeacherDashboard = () => {
-  const totalStudents = studentsData.length;
-  const classAverage = (
-    studentsData.reduce((sum, s) => sum + s.overallPercentage, 0) / studentsData.length
-  ).toFixed(1);
+  const [students, setStudents] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  const chartData = subjectPerformance.map((subject) => ({
-    subject: subject.subject,
-    average: subject.average,
+  useEffect(() => {
+    fetchStudents();
+  }, []);
+
+  const fetchStudents = async () => {
+    try {
+      const response = await axios.get('http://localhost:8081/api/students');
+      setStudents(response.data);
+    } catch (error) {
+      console.error('Failed to fetch students:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const totalStudents = students.length;
+  const classAverage = students.length > 0
+    ? (students.reduce((sum, s) => sum + s.overallPercentage, 0) / students.length).toFixed(1)
+    : 0;
+
+  const classes = [...new Set(students.map(s => s.schoolClass))];
+  const activeClasses = classes.length;
+
+  // Calculate subject averages
+  const subjectMap = {};
+  students.forEach(student => {
+    student.subjects?.forEach(subject => {
+      if (!subjectMap[subject.subject]) {
+        subjectMap[subject.subject] = { total: 0, count: 0 };
+      }
+      subjectMap[subject.subject].total += subject.marks;
+      subjectMap[subject.subject].count += 1;
+    });
+  });
+
+  const chartData = Object.keys(subjectMap).map(subject => ({
+    subject: subject.substring(0, 3),
+    average: Math.round(subjectMap[subject].total / subjectMap[subject].count),
   }));
+
+  if (loading) {
+    return (
+      <Layout>
+        <div className="flex justify-center items-center h-64">
+          <p className="text-gray-600">Loading dashboard...</p>
+        </div>
+      </Layout>
+    );
+  }
 
   return (
     <Layout>
@@ -43,10 +87,10 @@ export const TeacherDashboard = () => {
           />
           <DashboardCard
             title="Active Classes"
-            value="4"
+            value={activeClasses}
             icon={BookOpen}
             color="yellow"
-            subtitle="10A, 10B, 9A, 9B"
+            subtitle={classes.join(', ')}
           />
           <DashboardCard
             title="Recent Activities"

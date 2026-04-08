@@ -22,7 +22,7 @@ export const Register = () => {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
 
@@ -42,10 +42,10 @@ export const Register = () => {
     }
 
     try {
-      register(formData.name, formData.email, formData.password, formData.role);
-      navigate(formData.role === 'teacher' ? '/teacher/dashboard' : '/student/dashboard');
+      const user = await register(formData.name, formData.email, formData.password, formData.role);
+      navigate(user.role === 'teacher' ? '/teacher/dashboard' : '/student/dashboard');
     } catch (err) {
-      setError('Registration failed. Please try again.');
+      setError(err.message);
     }
   };
 

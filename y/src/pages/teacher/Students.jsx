@@ -1,24 +1,46 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Layout, StudentTable } from '../../components';
 import { Plus, Search } from 'lucide-react';
-import { studentsData } from '../../data/dummyData';
+import axios from 'axios';
 
 export const TeacherStudents = () => {
-  const [students] = useState(studentsData);
+  const [students, setStudents] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterClass, setFilterClass] = useState('');
   const navigate = useNavigate();
 
-  const classes = [...new Set(students.map((s) => s.class))];
+  useEffect(() => {
+    fetchStudents();
+  }, []);
+
+  const fetchStudents = async () => {
+    try {
+      const response = await axios.get('http://localhost:8081/api/students');
+      setStudents(response.data);
+    } catch (error) {
+      console.error('Failed to fetch students:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const classes = [...new Set(students.map((s) => s.schoolClass))];
 
   const handleEdit = (studentId) => {
     alert(`Edit functionality would navigate to edit form for student ${studentId}`);
   };
 
-  const handleDelete = (studentId) => {
+  const handleDelete = async (studentId) => {
     if (window.confirm('Are you sure you want to delete this student?')) {
-      alert(`Student ${studentId} deleted`);
+      try {
+        await axios.delete(`http://localhost:8081/api/students/${studentId}`);
+        setStudents(students.filter(s => s.id !== studentId));
+        alert('Student deleted successfully');
+      } catch (error) {
+        alert('Failed to delete student');
+      }
     }
   };
 
@@ -79,37 +101,37 @@ export const TeacherStudents = () => {
         </div>
 
         {/* Students Table */}
-        <StudentTable
-          students={students}
-          searchTerm={searchTerm}
-          filterClass={filterClass}
-          onEdit={handleEdit}
-          onDelete={handleDelete}
-          onView={handleView}
-        />
+        {loading ? (
+          <div className="bg-white rounded-xl shadow-md p-8 text-center">
+            <p className="text-gray-600">Loading students...</p>
+          </div>
+        ) : (
+          <StudentTable
+            students={students}
+            searchTerm={searchTerm}
+            filterClass={filterClass}
+            onEdit={handleEdit}
+            onDelete={handleDelete}
+            onView={handleView}
+          />
+        )}
 
         {/* Summary Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="bg-white rounded-lg p-4 text-center shadow-sm">
             <p className="text-gray-600 text-sm">Total Students</p>
             <p className="text-2xl font-bold text-blue-600">{students.length}</p>
           </div>
           <div className="bg-white rounded-lg p-4 text-center shadow-sm">
-            <p className="text-gray-600 text-sm">Excellent</p>
+            <p className="text-gray-600 text-sm">Pass</p>
             <p className="text-2xl font-bold text-green-600">
-              {students.filter((s) => s.status === 'excellent').length}
+              {students.filter((s) => s.status === 'Pass').length}
             </p>
           </div>
           <div className="bg-white rounded-lg p-4 text-center shadow-sm">
-            <p className="text-gray-600 text-sm">Good</p>
-            <p className="text-2xl font-bold text-blue-600">
-              {students.filter((s) => s.status === 'good').length}
-            </p>
-          </div>
-          <div className="bg-white rounded-lg p-4 text-center shadow-sm">
-            <p className="text-gray-600 text-sm">Average</p>
-            <p className="text-2xl font-bold text-yellow-600">
-              {students.filter((s) => s.status === 'average' || s.status === 'poor').length}
+            <p className="text-gray-600 text-sm">Fail</p>
+            <p className="text-2xl font-bold text-red-600">
+              {students.filter((s) => s.status === 'Fail').length}
             </p>
           </div>
         </div>

@@ -5,22 +5,21 @@ import { useAuth } from '../../hooks/useAuth';
 export const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState('teacher');
   const [error, setError] = useState('');
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!email || !password) {
       setError('Please fill in all fields');
       return;
     }
     try {
-      login(email, password, role);
-      navigate(role === 'teacher' ? '/teacher/dashboard' : '/student/dashboard');
+      const user = await login(email, password);
+      navigate(user.role === 'teacher' ? '/teacher/dashboard' : '/student/dashboard');
     } catch (err) {
-      setError('Login failed. Please try again.');
+      setError(err.message);
     }
   };
 
@@ -57,18 +56,6 @@ export const Login = () => {
               placeholder="Enter your password"
               required
             />
-          </div>
-
-          <div>
-            <label className="label">Login As</label>
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-              className="input-field"
-            >
-              <option value="teacher">👨‍🏫 Teacher (Admin)</option>
-              <option value="student">👨‍🎓 Student</option>
-            </select>
           </div>
 
           {error && (

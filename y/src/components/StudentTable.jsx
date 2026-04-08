@@ -12,19 +12,15 @@ export const StudentTable = ({
   const filteredStudents = students.filter((student) => {
     const matchesSearch = student.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           student.email.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesFilter = !filterClass || student.class === filterClass;
+    const matchesFilter = !filterClass || student.schoolClass === filterClass;
     return matchesSearch && matchesFilter;
   });
 
   const getStatusColor = (status) => {
     switch (status) {
-      case 'excellent':
+      case 'Pass':
         return 'bg-green-100 text-green-800';
-      case 'good':
-        return 'bg-blue-100 text-blue-800';
-      case 'average':
-        return 'bg-yellow-100 text-yellow-800';
-      case 'poor':
+      case 'Fail':
         return 'bg-red-100 text-red-800';
       default:
         return 'bg-gray-100 text-gray-800';
@@ -64,7 +60,7 @@ export const StudentTable = ({
                   <td className="px-6 py-4 text-sm font-medium text-gray-900">
                     {student.name}
                   </td>
-                  <td className="px-6 py-4 text-sm text-gray-700">{student.class}</td>
+                  <td className="px-6 py-4 text-sm text-gray-700">{student.schoolClass}</td>
                   <td className="px-6 py-4 text-sm text-gray-700">
                     {student.overallPercentage}%
                   </td>
